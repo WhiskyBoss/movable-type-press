@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>活字印刷工坊 Movable Type Press</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Noto Sans TC","PingFang TC",serif;background:#1d1710;color:#f0e6d6;line-height:1.6}
+header{padding:20px 16px 8px;max-width:980px;margin:auto}h1{margin:0;font-size:1.7rem}h2{font-size:1.15rem;margin:0 0 10px;color:#e8b34b}
+.sub{color:#c9b896}.wrap{max-width:980px;margin:auto;padding:12px 16px 32px;display:grid;gap:16px}
+.card{background:#2a2117;border:1px solid #4f3c27;border-radius:14px;padding:16px}
+.note{background:#33250f;border:1px solid #8a6a2a;border-radius:10px;padding:10px 14px;font-size:.92rem}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button.act{background:#e8b34b;color:#241c15;border:0;border-radius:10px;padding:10px 16px;font-weight:700;cursor:pointer;font:inherit}
+button.act:disabled{opacity:.45;cursor:default}
+button.chip{background:#2e2318;color:#f0e6d6;border:1px solid #6b5136;border-radius:999px;padding:7px 14px;cursor:pointer;font:inherit}
+.case{display:flex;flex-wrap:wrap;gap:5px}
+.sort{width:46px;min-height:52px;background:linear-gradient(145deg,#6b6f76,#3c3f45);color:#fff;border:1px solid #222;border-radius:6px;cursor:pointer;font:inherit;position:relative;padding:2px}
+.sort .g{display:block;font-size:1.15rem;transform:scaleX(-1)} /* type sorts are mirror images */
+.sort small{font-size:.65rem;color:#ffd98a}
+.sort:disabled{opacity:.32;cursor:default}
+.form{background:#151009;border:2px solid #6b5136;border-radius:10px;padding:12px;min-height:120px;overflow-x:auto}
+.fline{display:flex;gap:2px;margin:4px 0;min-height:34px;align-items:center;white-space:nowrap}
+.fsort{background:linear-gradient(145deg,#7a7e86,#45484f);border:1px solid #111;border-radius:4px;min-width:30px;height:34px;display:inline-flex;align-items:center;justify-content:center;padding:0 3px}
+.fsort .g{transform:scaleX(-1);display:inline-block}
+.fspace{min-width:14px}
+.paper{background:#f5ecd7;color:#222;border-radius:6px;padding:26px 22px;min-height:200px;box-shadow:0 6px 24px rgba(0,0,0,.45);transition:transform .35s}
+.paper.pressing{transform:scale(.985)}
+.pline{font-size:1.35rem;letter-spacing:.06em;margin:.35em 0;white-space:pre-wrap;word-break:break-all}
+.big .pline{font-size:2.1rem;text-align:center;font-weight:700}
+input[type=range]{flex:1;accent-color:#e8b34b;min-width:120px}
+label.ctl{display:flex;gap:10px;align-items:center;margin:8px 0}
+.meter{height:14px;background:#151009;border-radius:99px;overflow:hidden;border:1px solid #6b5136}
+.meter i{display:block;height:100%;background:linear-gradient(90deg,#b3543a,#e8b34b,#7bc47f);width:0%}
+.meta{color:#c9b896;font-size:.93rem}
+footer{max-width:980px;margin:auto;padding:0 16px 36px;color:#a89274;font-size:.88rem}
+@media(min-width:760px){.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}}
+</style>
+</head>
+<body>
+<header>
+<h1>🖨️ 活字印刷工坊</h1>
+<p class="sub">撿字、排版、上墨、壓印：親手排一版活字。注意——活字是<b>鏡像</b>的，印出來才會正過來！</p>
+</header>
+<div class="wrap">
+<div class="note">⚠️ <b>誠實標示：</b>本頁是<b>簡化模型</b>。真實活字（畢昇膠泥活字、谷騰堡金屬活字）字盤數量龐大、字體與版式遠較複雜；此處字寬、庫存、墨量／壓力品質曲線皆為教學近似。鏡像排版、齊行（justification）與庫存消耗的原理則與真實工藝一致。</div>
+
+<section class="card">
+<h2>1️⃣ 字盤（點選撿字；字面為鏡像，右下角為剩餘庫存）</h2>
+<div class="row" style="margin-bottom:10px">
+<button class="chip" id="caseZh">中文常用字</button>
+<button class="chip" id="caseLatin">Latin 字母與數字</button>
+<button class="chip" id="casePunct">標點與空白</button>
+</div>
+<div class="case" id="typeCase"></div>
+<p class="meta" id="caseMsg" aria-live="polite"></p>
+</section>
+
+<section class="card">
+<h2>2️⃣ 版框（鏡像排版中）</h2>
+<p class="meta">排版棒寬度 <b id="capLabel"></b> 單位；中文全形字寬 1、拉丁字母約 0.55–0.8。齊行時多餘空間會平均分配到字距（spaceband 原理）。目前行寬：<span id="lineWidthLabel">0</span></p>
+<div class="form" id="formBox"></div>
+<div class="row" style="margin-top:10px">
+<button class="act" id="btnSpace">␣ 空白</button>
+<button class="act" id="btnNewLine">↵ 換行</button>
+<button class="act" id="btnBack">⌫ 取回一字</button>
+<button class="act" id="btnClear">♻️ 拆版還字</button>
+</div>
+<div class="row" style="margin-top:10px">
+<span class="meta">範例工作：</span>
+<button class="chip" id="presetPoem">📜 唐詩《春曉》</button>
+<button class="chip" id="presetPoster">📣 海報標題</button>
+<button class="chip" id="presetLatin">🔤 Latin 標語</button>
+</div>
+<p class="meta" id="formMsg" aria-live="polite"></p>
+</section>
+
+<div class="two">
+<section class="card">
+<h2>3️⃣ 上墨與壓力</h2>
+<label class="ctl">墨量 <input type="range" id="inkRange" min="0" max="100" value="65"><b id="inkVal">65</b></label>
+<label class="ctl">壓力 <input type="range" id="pressureRange" min="0" max="100" value="70"><b id="pressureVal">70</b></label>
+<p>預估印作品質：<b id="qualityLabel"></b></p>
+<div class="meter"><i id="qualityBar"></i></div>
+<p class="meta" id="qualityHint"></p>
+<button class="act" id="btnPrint" style="margin-top:12px;font-size:1.1rem">🖨️ 壓印！</button>
+<p class="meta" id="printMsg" aria-live="polite"></p>
+</section>
+<section class="card">
+<h2>📄 印出的成品</h2>
+<div class="paper" id="paper"><p class="meta" style="color:#776">尚未壓印。排好版、調好墨與壓力，按下「壓印」。</p></div>
+<p class="meta" id="paperMeta"></p>
+</section>
+</div>
+</div>
+<footer>
+<p><b>免責聲明：</b>本網站為非營利教育／資訊用途，工藝參數為簡化教學模型，不構成專業印刷指導；史實細節請查閱印刷史專著。本頁不收集任何個人資料。</p>
+</footer>
+<script>
+"use strict";
+/* ---------- sort inventory (model) ---------- */
+var ZH="春眠不覺曉處處聞啼鳥夜來風雨聲花落知多少活字印刷術畢昇谷騰堡文字之美書香門第學海無涯山水人日月天行健君子自強".split("");
+var LATIN="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789".split("");
+var PUNCT=["，","。","、","！","？","：","；","·","-","'",".","!","?",","];
+function initialCount(ch){
+  if("etaoinshrdlu".indexOf(ch)>=0)return 14;
+  if(/[a-z]/.test(ch))return 8;
+  if(/[A-Z]/.test(ch))return 5;
+  if(/[0-9]/.test(ch))return 5;
+  if(ZH.indexOf(ch)>=0)return 6;
+  return 8;
+}
+var INVENTORY={};
+ZH.concat(LATIN,PUNCT).forEach(function(ch){if(!(ch in INVENTORY))INVENTORY[ch]=initialCount(ch)});
+var CAPACITY=16; /* composing stick width in em units */
+var PRESETS={
+ poem:{name:"唐詩《春曉》",big:false,lines:["春眠不覺曉，","處處聞啼鳥。","夜來風雨聲，","花落知多少。"]},
+ poster:{name:"海報標題",big:true,lines:["活字印刷術","文字之美"]},
+ latin:{name:"Latin 標語",big:true,lines:["MOVABLE TYPE","PRINT IS POWER"]}
+};
+var state={lines:[[]],ink:65,pressure:70,prints:0,caseTab:"zh",big:false,lastPrint:null};
+var inventory=Object.assign({},INVENTORY);
+function $(id){return document.getElementById(id)}
+function charWidth(ch){
+  if(ch===" ")return 0.4;
+  if(/[\u4e00-\u9fff，。、！？：；·]/.test(ch))return 1;
+  if(/[mwMW]/.test(ch))return 0.85;
+  if(/[iljtf.,'!|]/.test(ch))return 0.35;
+  if(/[A-Z0-9]/.test(ch))return 0.68;
+  return 0.55;
+}
+function lineWidth(line){return line.reduce(function(a,ch){return a+charWidth(ch)},0)}
+function currentLine(){return state.lines[state.lines.length-1]}
+function canFit(ch,line){return lineWidth(line||currentLine())+charWidth(ch)<=CAPACITY+1e-9}
+function inventoryLeft(ch){return ch===" "?Infinity:(inventory[ch]||0)}
+function addChar(ch){
+  if(ch!==" "&&!(ch in INVENTORY))return{ok:false,reason:"unknown-sort"};
+  if(inventoryLeft(ch)<=0)return{ok:false,reason:"out-of-stock"};
+  if(!canFit(ch))return{ok:false,reason:"line-full"};
+  currentLine().push(ch);
+  if(ch!==" ")inventory[ch]--;
+  render();return{ok:true};
+}
+function addText(text){
+  var added=0,failed=[];
+  String(text).split("").forEach(function(ch){
+    if(ch==="\n"){newLine();return}
+    var r=addChar(ch);
+    if(r.ok)added++;else failed.push({ch:ch,reason:r.reason});
+  });
+  return{added:added,failed:failed};
+}
+function newLine(){
+  if(currentLine().length===0&&state.lines.length>1)return false;
+  state.lines.push([]);render();return true;
+}
+function removeLast(){
+  var line=currentLine();
+  if(line.length===0){
+    if(state.lines.length>1){state.lines.pop();render();return{ok:true,removed:null}}
+    return{ok:false,reason:"empty"};
+  }
+  var ch=line.pop();
+  if(ch!==" ")inventory[ch]++;
+  render();return{ok:true,removed:ch};
+}
+function clearForm(){
+  var returned=0;
+  state.lines.forEach(function(line){line.forEach(function(ch){
+    if(ch!==" "){inventory[ch]++;returned++}})});
+  state.lines=[[]];state.big=false;render();
+  return{returned:returned};
+}
+function loadPreset(id){
+  var p=PRESETS[id];if(!p)return{ok:false,reason:"unknown-preset"};
+  clearForm();state.big=p.big;
+  var failed=[];
+  p.lines.forEach(function(text,i){
+    if(i>0)newLine();
+    var r=addText(text);failed=failed.concat(r.failed);
+  });
+  render();
+  return{ok:failed.length===0,preset:id,failed:failed};
+}
+/* justification: distribute slack evenly across gaps (spaceband model) */
+function justify(line,capacity){
+  capacity=capacity==null?CAPACITY:capacity;
+  var w=lineWidth(line),slack=Math.max(0,capacity-w);
+  var gaps=Math.max(0,line.length-1);
+  return{width:w,slack:slack,gaps:gaps,extraPerGap:gaps?slack/gaps:0,
+    fits:w<=capacity+1e-9,fillRatio:capacity?w/capacity:0};
+}
+/* mirrored composition: what the compositor sees vs what prints */
+function mirroredLine(line){return line.slice().reverse()}
+function printedLines(){return state.lines.map(function(l){return l.join("")})}
+/* impression model: optimum ink 65, pressure 70; gaussian falloff */
+function impressionQuality(ink,pressure){
+  ink=Math.max(0,Math.min(100,ink));pressure=Math.max(0,Math.min(100,pressure));
+  var di=(ink-65)/38,dp=(pressure-70)/42;
+  var score=Math.round(100*Math.exp(-(di*di+dp*dp)));
+  var label=score>=85?"優良":score>=65?"尚可":score>=40?"欠佳":"很差";
+  var hints=[];
+  if(ink<45)hints.push("墨太少，字跡發虛");
+  if(ink>85)hints.push("墨太多，糊版沾黏");
+  if(pressure<45)hints.push("壓力不足，印不實");
+  if(pressure>90)hints.push("壓力過大，壓破紙／字面磨損");
+  if(!hints.length)hints.push("墨與壓力接近理想值");
+  return{score:score,label:label,hints:hints,ink:ink,pressure:pressure};
+}
+/* deterministic per-glyph ink density (seeded by print no. + position) */
+function glyphDensity(printNo,lineIdx,charIdx,ink){
+  var x=Math.sin(printNo*127.1+lineIdx*311.7+charIdx*74.7)*43758.5453;
+  var frac=x-Math.floor(x); /* 0..1 */
+  var base=0.25+0.75*(Math.max(0,Math.min(100,ink))/100);
+  var d=base*(0.82+0.36*frac);
+  return Math.max(0.05,Math.min(1,d));
+}
+function printPage(){
+  var hasText=state.lines.some(function(l){return l.some(function(c){return c!==" "})});
+  if(!hasText)return{ok:false,reason:"empty-form"};
+  state.prints++;
+  var q=impressionQuality(state.ink,state.pressure);
+  var densities=[];
+  state.lines.forEach(function(line,li){line.forEach(function(ch,ci){
+    if(ch!==" ")densities.push(glyphDensity(state.prints,li,ci,state.ink))})});
+  var avg=densities.length?densities.reduce(function(a,b){return a+b},0)/densities.length:0;
+  state.lastPrint={ok:true,printNo:state.prints,quality:q,avgDensity:avg,
+    lines:printedLines(),glyphCount:densities.length};
+  renderPaper();renderMeta();
+  return state.lastPrint;
+}
+/* ---------- rendering ---------- */
+function caseChars(){return state.caseTab==="zh"?ZH:state.caseTab==="latin"?LATIN:PUNCT}
+function renderCase(){
+  $("caseZh").classList.toggle("on",state.caseTab==="zh");
+  $("caseLatin").classList.toggle("on",state.caseTab==="latin");
+  $("casePunct").classList.toggle("on",state.caseTab==="punct");
+  ["caseZh","caseLatin","casePunct"].forEach(function(id){
+    $(id).style.background=$(id).classList.contains("on")?"#e8b34b":"";
+    $(id).style.color=$(id).classList.contains("on")?"#241c15":"";});
+  var box=$("typeCase");box.innerHTML="";
+  caseChars().forEach(function(ch){
+    var b=document.createElement("button");b.className="sort";b.dataset.ch=ch;
+    b.innerHTML='<span class="g"></span><small></small>';
+    b.querySelector(".g").textContent=ch;
+    b.querySelector("small").textContent="剩 "+inventory[ch];
+    b.disabled=inventory[ch]<=0;
+    b.title="撿字「"+ch+"」（鏡像字面）";
+    b.addEventListener("click",function(){
+      var r=addChar(ch);
+      $("caseMsg").textContent=r.ok?"已撿「"+ch+"」入版（鏡像）。":
+        r.reason==="line-full"?"⚠️ 這一行排滿了，請換行。":
+        r.reason==="out-of-stock"?"⚠️「"+ch+"」的字粒用完了，拆版或取回才能再用。":"⚠️ 無法撿字。";
+    });
+    box.appendChild(b);
+  });
+}
+function renderForm(){
+  var box=$("formBox");box.innerHTML="";
+  state.lines.forEach(function(line,li){
+    var div=document.createElement("div");div.className="fline";div.dataset.line=li;
+    var j=justify(line);
+    mirroredLine(line).forEach(function(ch){
+      var s=document.createElement("span");
+      if(ch===" "){s.className="fsort fspace";s.textContent="␣"}
+      else{s.className="fsort";var g=document.createElement("span");g.className="g";g.textContent=ch;s.appendChild(g)}
+      s.style.marginRight=(j.extraPerGap*10)+"px";
+      div.appendChild(s);
+    });
+    if(line.length===0){var e=document.createElement("span");e.className="meta";e.textContent="（空行，點字盤撿字）";div.appendChild(e)}
+    box.appendChild(div);
+  });
+  $("capLabel").textContent=CAPACITY;
+  $("lineWidthLabel").textContent=lineWidth(currentLine()).toFixed(2)+" / "+CAPACITY;
+}
+function renderQuality(){
+  var q=impressionQuality(state.ink,state.pressure);
+  $("inkVal").textContent=state.ink;$("pressureVal").textContent=state.pressure;
+  $("qualityLabel").textContent=q.score+" 分（"+q.label+"）";
+  $("qualityBar").style.width=q.score+"%";
+  $("qualityHint").textContent=q.hints.join("；")+"。";
+}
+function renderPaper(){
+  var p=$("paper");p.innerHTML="";p.classList.toggle("big",state.big);
+  if(!state.lastPrint){p.innerHTML='<p class="meta" style="color:#776">尚未壓印。</p>';return}
+  state.lines.forEach(function(line,li){
+    var div=document.createElement("div");div.className="pline";
+    line.forEach(function(ch,ci){
+      var s=document.createElement("span");s.textContent=ch;
+      if(ch!==" ")s.style.opacity=glyphDensity(state.lastPrint.printNo,li,ci,state.ink).toFixed(3);
+      div.appendChild(s);
+    });
+    if(line.length===0)div.innerHTML="&nbsp;";
+    p.appendChild(div);
+  });
+}
+function renderMeta(){
+  $("paperMeta").textContent=state.lastPrint?
+    "第 "+state.lastPrint.printNo+" 印｜品質 "+state.lastPrint.quality.score+" 分（"+state.lastPrint.quality.label+
+    "）｜平均墨色濃度 "+Math.round(state.lastPrint.avgDensity*100)+"%｜字數 "+state.lastPrint.glyphCount:
+    "累計壓印 "+state.prints+" 次";
+}
+function render(){renderCase();renderForm();renderQuality();renderMeta()}
+/* init */
+$("caseZh").addEventListener("click",function(){state.caseTab="zh";renderCase()});
+$("caseLatin").addEventListener("click",function(){state.caseTab="latin";renderCase()});
+$("casePunct").addEventListener("click",function(){state.caseTab="punct";renderCase()});
+$("btnSpace").addEventListener("click",function(){addChar(" ")});
+$("btnNewLine").addEventListener("click",function(){newLine()});
+$("btnBack").addEventListener("click",function(){removeLast()});
+$("btnClear").addEventListener("click",function(){
+  var r=clearForm();$("formMsg").textContent="已拆版，"+r.returned+" 枚字粒回到字盤。";});
+$("presetPoem").addEventListener("click",function(){loadPreset("poem")});
+$("presetPoster").addEventListener("click",function(){loadPreset("poster")});
+$("presetLatin").addEventListener("click",function(){loadPreset("latin")});
+$("inkRange").addEventListener("input",function(e){state.ink=Number(e.target.value);renderQuality()});
+$("pressureRange").addEventListener("input",function(e){state.pressure=Number(e.target.value);renderQuality()});
+$("btnPrint").addEventListener("click",function(){
+  var paper=$("paper");paper.classList.add("pressing");
+  setTimeout(function(){paper.classList.remove("pressing")},380);
+  var r=printPage();
+  $("printMsg").textContent=r.ok?
+    "壓印完成！品質 "+r.quality.score+" 分（"+r.quality.label+"）。注意成品是正像，與版框鏡像相反。":
+    "⚠️ 版框是空的，先撿字排版再壓印。";
+});
+render();loadPreset("poem");
+window.__app={ZH:ZH,LATIN:LATIN,PUNCT:PUNCT,INVENTORY:INVENTORY,PRESETS:PRESETS,CAPACITY:CAPACITY,
+  state:state,get inventory(){return inventory},
+  charWidth:charWidth,lineWidth:lineWidth,canFit:canFit,inventoryLeft:inventoryLeft,
+  addChar:addChar,addText:addText,newLine:newLine,removeLast:removeLast,clearForm:clearForm,
+  loadPreset:loadPreset,justify:justify,mirroredLine:mirroredLine,printedLines:printedLines,
+  impressionQuality:impressionQuality,glyphDensity:glyphDensity,printPage:printPage};
+</script>
+</body>
+</html>
